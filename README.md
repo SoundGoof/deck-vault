@@ -13,20 +13,17 @@ password button. Enter is optional for each entry and can be overridden in the C
 
 ## RPM packages and GitHub releases
 
-The GitHub workflow in `.github/workflows/release.yml` builds separate native RPMs
-from one source package for **Fedora 45 and Enterprise Linux 10**. The EL10
-build uses Rocky Linux 10 with EPEL and CRB as a RHEL-compatible build environment;
-it is not a test on a subscribed RHEL installation. Each target runs the full test
-suite and checks the installed CLI, Qt initialization, and the windowless agent.
-The Fedora 45 package is then installed beside GNOME Shell, without any KDE
-packages, and checked in a real headless GNOME session (see below).
+The GitHub workflow in `.github/workflows/release.yml` builds a native RPM for
+**Fedora 45**. The build runs the full test suite and checks the installed CLI,
+Qt initialization, and the windowless agent. The package is then installed beside
+GNOME Shell, without any KDE packages, and checked in a real headless GNOME
+session (see below).
 Pull requests, pushes to `main`/`master`, and manual runs build and test the RPM
 without publishing a release. Pushing a version tag such as `v0.1.0` also creates
-a GitHub Release with the tested binary and source RPMs for every target, one
-shared source archive, and
-`SHA256SUMS`. The tag must match `project.version` in `pyproject.toml`. Tests and
-an installation check must pass on both targets, and the GNOME session check on
-Fedora 45, before publication. Build
+a GitHub Release with the tested binary and source RPM, the source archive, and
+`SHA256SUMS`. The tag must match `project.version` in `pyproject.toml`. The tests,
+the installation check and the GNOME session check must all pass before
+publication. Build
 artifacts have separate checksums; the release job verifies and combines them.
 
 To publish a release:
@@ -42,9 +39,9 @@ with `contents: write`. Tags publish automatically; use a manual workflow run
 to try a build first. Each published version needs a new version number and tag;
 the workflow does not overwrite existing releases.
 
-Download the RPM matching your distribution from Releases: `.fc45` or
-`.el10*`. `noarch` means there is no compiled application code; it does
-**not** make one RPM portable across different Python ABIs. For example, on Fedora 45:
+Download the `.fc45` RPM from Releases. `noarch` means there is no compiled
+application code; it does **not** make the RPM portable to distributions with a
+different Python version. On Fedora 45:
 
 ```sh
 sudo dnf install ./deck-vault-0.1.0-1.fc45.noarch.rpm
@@ -58,19 +55,8 @@ checkout or `.venv`, and installing it does not require switching desktop.
 OpenDeck is installed separately. Packages are currently unsigned; the release
 includes SHA-256 checksums, not an RPM signing key.
 
-On RHEL 10, enable CodeReady Linux Builder and EPEL 10 using the official
-[EPEL setup instructions](https://docs.fedoraproject.org/en-US/epel/getting-started/).
-The current EL10 target uses the rolling Rocky 10 / EPEL repositories (10.2 at
-initial verification), not a promise of compatibility with every older RHEL 10
-minor release or EUS repository snapshot. The installed repositories must provide
-PySide6 >= 6.8, Python-FIDO2 >= 1.2, libei >= 1.4, and xdg-desktop-portal >= 1.20.
-The EL10 build adapts metadata for its older setuptools without changing the GPL
-license or installing Python packages from PyPI.
-
-The RHEL 10 desktop target is **KDE Plasma on Wayland**, using
-`xdg-desktop-portal-kde`. RHEL desktop validation will focus on KDE. The GNOME
-compatibility code remains available, but GNOME validation is outside the
-required RHEL scope.
+Enterprise Linux 10 is not a target at present: the YubiKey library
+(`python3-fido2`) is not packaged for it, in the distribution or in EPEL 10.
 
 Desktop input needs a Wayland session with a RemoteDesktop portal supporting EIS.
 Lock monitoring supports KDE's ScreenSaver service and GNOME's ScreenSaver /
@@ -120,7 +106,7 @@ sudo dnf install python3-pyside6 python3-cryptography python3-fido2 python3-gobj
     qt6-qtwayland libei libxkbcommon xkeyboard-config
 ```
 
-This needs PySide6 6.8 or later, Python-FIDO2 1.2 or later, and libei 1.4 or
+This needs PySide6 6.8 or later, Python-FIDO2 2.0 or later, and libei 1.4 or
 later. Vault data is stored separately from the checkout, in
 `~/.local/share/deck-vault`.
 

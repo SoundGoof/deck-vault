@@ -77,7 +77,7 @@ def test_launcher_in_checkout_and_installed_package(tmp_path, monkeypatch):
 
 def test_collects_platform_rpms_and_deduplicates_source(tmp_path):
     artifacts = tmp_path / "artifacts"
-    for platform in ("fc45", "el10"):
+    for platform in ("fc45", "fc46"):
         directory = artifacts / platform
         directory.mkdir(parents=True)
         files = {f"deck-vault-1.2.3-1.{platform}.noarch.rpm": platform.encode(),

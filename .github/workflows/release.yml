@@ -20,21 +20,11 @@ jobs:
         include:
           - target: fedora-45
             image: registry.fedoraproject.org/fedora:45
-            family: fedora
-          - target: el10
-            image: quay.io/rockylinux/rockylinux:10
-            family: el
     container: ${{ matrix.image }}
     timeout-minutes: 25
     env:
       QT_QPA_PLATFORM: offscreen
-      RPM_FAMILY: ${{ matrix.family }}
     steps:
-      - name: Enable EL10 build repositories
-        if: matrix.family == 'el'
-        run: |
-          dnf install -y epel-release dnf-plugins-core
-          dnf config-manager --set-enabled crb
       - name: Install build dependencies
         run: >-
           dnf install -y --setopt=install_weak_deps=False git rpm-build

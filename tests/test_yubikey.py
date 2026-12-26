@@ -175,13 +175,9 @@ def test_assertion_requires_valid_signature_and_selected_verification(mode, bad_
             if bad_signature:
                 signature = bytes(len(signature))
             extensions = AuthenticationExtensionsClientOutputs({"hmacGetSecret": HMACGetSecretOutput(secret)})
-            if yubikey.DefaultClientDataCollector:
-                response = AuthenticationResponse(raw_id=credential.credential_id,
-                    response=AuthenticatorAssertionResponse(client_data=data, authenticator_data=auth, signature=signature),
-                    client_extension_results=extensions)
-            else:
-                response = AuthenticatorAssertionResponse(client_data=data, authenticator_data=auth,
-                    signature=signature, credential_id=credential.credential_id, extension_results=extensions)
+            response = AuthenticationResponse(raw_id=credential.credential_id,
+                response=AuthenticatorAssertionResponse(client_data=data, authenticator_data=auth, signature=signature),
+                client_extension_results=extensions)
             return SimpleNamespace(get_response=lambda _: response)
     if bad_signature:
         with pytest.raises(ValueError):
@@ -210,12 +206,9 @@ def test_registration_verifies_response_with_installed_fido_api(monkeypatch):
                 AuthenticatorData.FLAG.UP | AuthenticatorData.FLAG.UV | AuthenticatorData.FLAG.AT, 0, credential)
             attestation = AttestationObject.create("none", auth, {})
             extensions = AuthenticationExtensionsClientOutputs({"hmacCreateSecret": True})
-            if yubikey.DefaultClientDataCollector:
-                return RegistrationResponse(raw_id=credential.credential_id,
-                    response=AuthenticatorAttestationResponse(client_data=data, attestation_object=attestation),
-                    client_extension_results=extensions)
-            return AuthenticatorAttestationResponse(client_data=data, attestation_object=attestation,
-                                                    extension_results=extensions)
+            return RegistrationResponse(raw_id=credential.credential_id,
+                response=AuthenticatorAttestationResponse(client_data=data, attestation_object=attestation),
+                client_extension_results=extensions)
     @contextmanager
     def client(pin):
         pins.append(pin)

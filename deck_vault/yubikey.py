@@ -3,8 +3,7 @@ import base64
 from contextlib import contextmanager
 import os
 
-from fido2 import client as fido_client
-from fido2.client import ClientError, Fido2Client, UserInteraction
+from fido2.client import ClientError, DefaultClientDataCollector, Fido2Client, UserInteraction
 from fido2.ctap import CtapError
 from fido2.ctap2.extensions import HmacSecretExtension
 from fido2.hid import CtapHidDevice
@@ -15,11 +14,6 @@ from .storage import VaultError
 
 RP_ID = "deck-vault.localhost"
 NO_PIN = "No FIDO2 PIN is configured on this key. Set one in YubiKey Manager, then add the key again."
-DefaultClientDataCollector = getattr(fido_client, "DefaultClientDataCollector", None)
-if DefaultClientDataCollector is None:
-    # Python-FIDO2 1.2 (EL10) offers the same JSON option encoding as 2.x.
-    from fido2.features import webauthn_json_mapping
-    webauthn_json_mapping.enabled = True
 
 
 def encode(value):
@@ -58,8 +52,7 @@ def client(pin):
         if len(keys) != 1:
             raise VaultError("Connect exactly one accessible FIDO2 YubiKey and try again.")
         origin = "https://" + RP_ID
-        collector = DefaultClientDataCollector(origin) if DefaultClientDataCollector else origin
-        instance = Fido2Client(keys[0], collector,
+        instance = Fido2Client(keys[0], DefaultClientDataCollector(origin),
                               user_interaction=Interaction(pin),
                               extensions=[HmacSecretExtension(allow_hmac_secret=True)])
         if "hmac-secret" not in instance.info.extensions:
@@ -103,16 +96,9 @@ def assertion(instance, credential, salt, mode, event):
     options, state = verifier.authenticate_begin([credential], user_verification="required" if mode == "pin" else "discouraged")
     response = instance.get_assertion({**options["publicKey"], "timeout": 60000,
                                       "extensions": {"hmacGetSecret": {"salt1": salt}}}, event=event).get_response(0)
-    if DefaultClientDataCollector:
-        verifier.authenticate_complete(state, [credential], response)
-        auth_data = response.response.authenticator_data
-        extensions = response.client_extension_results
-    else:
-        verifier.authenticate_complete(state, [credential], response.credential_id,
-                                       response.client_data, response.authenticator_data,
-                                       response.signature)
-        auth_data = response.authenticator_data
-        extensions = response.extension_results
+    verifier.authenticate_complete(state, [credential], response)
+    auth_data = response.response.authenticator_data
+    extensions = response.client_extension_results
     # hmac-secret has separate outputs for verified and unverified assertions.
     if auth_data.is_user_verified() != (mode == "pin"):
         raise VaultError("YubiKey verification mode differs from the selected mode. Enroll again with the desired mode.")
@@ -141,12 +127,8 @@ def enroll(pin, mode, event, progress=None):
             extensions={"hmacCreateSecret": True})
         report(1)
         response = instance.make_credential({**options["publicKey"], "timeout": 60000}, event=event)
-        if DefaultClientDataCollector:
-            auth = verifier.register_complete(state, response)
-            extensions = response.client_extension_results
-        else:
-            auth = verifier.register_complete(state, response.client_data, response.attestation_object)
-            extensions = response.extension_results
+        auth = verifier.register_complete(state, response)
+        extensions = response.client_extension_results
         if not extensions or not extensions.get("hmacCreateSecret"):
             raise VaultError("YubiKey did not enable hmac-secret for this credential.")
         credential = auth.credential_data

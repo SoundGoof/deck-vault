@@ -8,16 +8,12 @@ BuildArch:      noarch
 
 BuildRequires:  python3-devel
 BuildRequires:  pyproject-rpm-macros
-%if 0%{?rhel}
-BuildRequires:  python3-setuptools >= 68
-%else
 BuildRequires:  python3-setuptools >= 77
-%endif
 BuildRequires:  python3-wheel
 BuildRequires:  python3-pip
 BuildRequires:  python3-pytest
 BuildRequires:  python3-cryptography >= 41
-BuildRequires:  python3-fido2 >= 1.2
+BuildRequires:  python3-fido2 >= 2
 BuildRequires:  python3-pyside6 >= 6.8
 BuildRequires:  python3-gobject
 BuildRequires:  libei >= 1.4
@@ -51,23 +47,6 @@ text = path.read_text()
 assert text.count("PySide6-Essentials") == 1
 path.write_text(text.replace("PySide6-Essentials", "PySide6"))
 PY
-%if 0%{?rhel}
-# EL10's setuptools predates PEP 639. Retain the GPL license in wheel metadata
-# using the older PEP 621 spelling; the RPM SPDX identifier stays unchanged.
-%{__python3} - <<'PY'
-from pathlib import Path
-path = Path("pyproject.toml")
-text = path.read_text()
-for old, new in (
-    ('setuptools>=77', 'setuptools>=68'),
-    ('license = "GPL-3.0-only"', 'license = {file = "LICENSE"}'),
-    ('license-files = ["LICENSE"]\n', ''),
-):
-    assert text.count(old) == 1
-    text = text.replace(old, new)
-path.write_text(text)
-PY
-%endif
 
 %build
 %pyproject_wheel
