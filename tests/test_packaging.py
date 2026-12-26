@@ -86,11 +86,16 @@ def test_collects_platform_rpms_and_deduplicates_source(tmp_path):
             (directory / name).write_bytes(data)
         (directory / "SHA256SUMS").write_text("".join(
             f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items()))
+    ubuntu, deb = artifacts / "ubuntu-26.04", "deck-vault_1.2.3-1+ubuntu26.04_all.deb"
+    ubuntu.mkdir()
+    (ubuntu / deb).write_bytes(b"ubuntu package")
+    (ubuntu / "SHA256SUMS").write_text(f"{hashlib.sha256(b'ubuntu package').hexdigest()}  {deb}\n")
     output = tmp_path / "release"
     collect(artifacts, output)
     assert len(list(output.glob("*.rpm"))) == 2
+    assert [path.name for path in output.glob("*.deb")] == [deb]
     assert len(list(output.glob("*.tar.gz"))) == 1
-    assert len((output / "SHA256SUMS").read_text().splitlines()) == 3
+    assert len((output / "SHA256SUMS").read_text().splitlines()) == 4
     source = artifacts / "fc45/deck-vault-1.2.3.tar.gz"
     source.write_bytes(b"modified source")
     with pytest.raises(ValueError, match="Checksum mismatch"):

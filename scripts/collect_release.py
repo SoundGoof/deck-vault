@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify each RPM build's checksums and combine its release assets."""
+"""Verify each package build's checksums and combine its release assets."""
 import argparse
 import gzip
 import hashlib
@@ -23,7 +23,7 @@ def collect(artifacts, output):
                 raise ValueError(f"Invalid checksum entry in {package.name}")
             digest, name = match.groups()
             path = package / name
-            if not name.endswith((".rpm", ".tar.gz")) or path.is_symlink() or not path.is_file():
+            if not name.endswith((".rpm", ".deb", ".tar.gz")) or path.is_symlink() or not path.is_file():
                 raise ValueError(f"Invalid release asset: {name}")
             if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
                 raise ValueError(f"Checksum mismatch: {package.name}/{name}")

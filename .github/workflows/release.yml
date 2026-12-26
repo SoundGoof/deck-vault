@@ -1,4 +1,4 @@
-name: Test and build RPM releases
+name: Test and build packages
 
 on:
   push:
@@ -93,6 +93,112 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  deb:
+    name: DEB / ubuntu-26.04
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    timeout-minutes: 25
+    env:
+      QT_QPA_PLATFORM: offscreen
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates dpkg-dev debhelper dh-python pybuild-plugin-pyproject python3-all python3-setuptools python3-pytest python3-cryptography python3-fido2 python3-pyside6.qtcore python3-pyside6.qtgui python3-pyside6.qtwidgets python3-pyside6.qttest python3-gi gir1.2-glib-2.0 libei1 libxkbcommon0 xkb-data desktop-file-utils fonts-dejavu-core
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and run the test suite
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$REF_TYPE" == tag ]]; then
+            args+=(--tag "$REF_NAME")
+          fi
+          python3 scripts/build_deb.py "${args[@]}"
+      - name: Check installation outside the checkout
+        shell: bash
+        run: |
+          apt-get install -y --no-install-recommends ./dist/*.deb
+          cd "$(mktemp -d)"
+          XDG_RUNTIME_DIR="$(mktemp -d)"
+          XDG_DATA_HOME="$(mktemp -d)"
+          export XDG_RUNTIME_DIR XDG_DATA_HOME
+          /usr/bin/deck-vault --help
+          python3 - <<'PY'
+          import json
+          import subprocess
+          import time
+          from pathlib import Path
+          from deck_vault.paths import launcher_path
+          from deck_vault.gui import create_application
+          from deck_vault import ei_keyboard, portal, serial_keyboard, yubikey
+          from gi.repository import Gio
+          assert launcher_path() == Path('/usr/bin/deck-vault')
+          app = create_application([])
+          assert app.platformName() == 'offscreen'
+          status_command = ['/usr/bin/deck-vault', 'status']
+          # Nothing is started on demand: without the app there is no agent.
+          assert subprocess.run(status_command, capture_output=True, timeout=15).returncode == 1
+          agent = subprocess.Popen(['/usr/bin/deck-vault', 'agent'])
+          try:
+              deadline = time.monotonic() + 30
+              while True:
+                  probe = subprocess.run(status_command, capture_output=True, text=True, timeout=15)
+                  if probe.returncode == 0:
+                      break
+                  assert agent.poll() is None and time.monotonic() < deadline, probe.stderr
+                  time.sleep(0.2)
+              status = json.loads(probe.stdout)
+              assert status['locked'] and not status['initialized']
+              assert not status['keyboard_ready']
+          finally:
+              agent.terminate()
+              assert agent.wait(timeout=15) == 0
+          PY
+      - name: Upload tested release assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: deck-vault-ubuntu-26.04
+          path: dist/*
+          if-no-files-found: error
+
+  gnome-ubuntu:
+    name: GNOME session / ubuntu-26.04
+    needs: deb
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    timeout-minutes: 20
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install GNOME Shell with the GNOME portal backend
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates gnome-shell xdg-desktop-portal-gnome libgl1-mesa-dri dbus dbus-daemon dbus-bin libglib2.0-bin python3-dbusmock
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: deck-vault-ubuntu-26.04
+          path: dist
+      - name: Install the tested package beside GNOME, without KDE
+        shell: bash
+        run: |
+          apt-get install -y --no-install-recommends ./dist/*.deb
+          dpkg -s deck-vault xdg-desktop-portal-gnome | grep -E '^(Package|Version|Status):'
+          if dpkg -s xdg-desktop-portal-kde >/dev/null 2>&1; then
+            echo "The package pulled in KDE's portal backend although GNOME's was installed." >&2
+            exit 1
+          fi
+      - name: Check screen locking and the portal in a headless GNOME session
+        run: python3 scripts/gnome_session_check.py --container
+
   gnome:
     name: GNOME session / fedora-45
     needs: build
@@ -126,7 +232,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build, gnome]
+    needs: [build, gnome, deb, gnome-ubuntu]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
