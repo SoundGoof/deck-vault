@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 460" width="728" height="460" role="img" aria-label="The Deck Vault profile on a 15-key Stream Deck">
+<title>The Deck Vault profile on a 15-key Stream Deck</title>
+<rect width="728" height="460" rx="30" fill="#17181c"/>
+<rect x="10" y="10" width="708" height="440" rx="22" fill="#0c0d10"/>
+<rect x="40" y="40" width="112" height="112" rx="14" fill="#1d1f25" stroke="#2b2e36" stroke-width="2"/>
+<rect x="174" y="40" width="112" height="112" rx="14" fill="#1d1f25" stroke="#2b2e36" stroke-width="2"/>
+<rect x="308" y="40" width="112" height="112" rx="14" fill="#1d1f25" stroke="#2b2e36" stroke-width="2"/>
+<rect x="442" y="40" width="112" height="112" rx="14" fill="#1d1f25" stroke="#2b2e36" stroke-width="2"/>
+<rect x="576" y="40" width="112" height="112" rx="14" fill="#1d1f25" stroke="#2b2e36" stroke-width="2"/>
+<rect x="40" y="174" width="112" height="112" rx="14" fill="#25436B" stroke="#2b2e36" stroke-width="2"/>
+<text x="96.0" y="224" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Duo</text>
+<text x="96.0" y="256" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">HOTP</text>
+<rect x="174" y="174" width="112" height="112" rx="14" fill="#1d1f25" stroke="#2b2e36" stroke-width="2"/>
+<rect x="308" y="174" width="112" height="112" rx="14" fill="#1d1f25" stroke="#2b2e36" stroke-width="2"/>
+<rect x="442" y="174" width="112" height="112" rx="14" fill="#163B50" stroke="#2b2e36" stroke-width="2"/>
+<text x="498.0" y="224" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Open</text>
+<text x="498.0" y="256" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Vault</text>
+<rect x="576" y="174" width="112" height="112" rx="14" fill="#703330" stroke="#2b2e36" stroke-width="2"/>
+<text x="632.0" y="224" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Lock</text>
+<text x="632.0" y="256" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Vault</text>
+<rect x="40" y="308" width="112" height="112" rx="14" fill="#254D43" stroke="#2b2e36" stroke-width="2"/>
+<text x="96.0" y="358" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Pass</text>
+<text x="96.0" y="390" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">1</text>
+<rect x="174" y="308" width="112" height="112" rx="14" fill="#254D43" stroke="#2b2e36" stroke-width="2"/>
+<text x="230.0" y="358" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Pass</text>
+<text x="230.0" y="390" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">2</text>
+<rect x="308" y="308" width="112" height="112" rx="14" fill="#254D43" stroke="#2b2e36" stroke-width="2"/>
+<text x="364.0" y="358" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Pass</text>
+<text x="364.0" y="390" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">3</text>
+<rect x="442" y="308" width="112" height="112" rx="14" fill="#254D43" stroke="#2b2e36" stroke-width="2"/>
+<text x="498.0" y="358" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Pass</text>
+<text x="498.0" y="390" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">4</text>
+<rect x="576" y="308" width="112" height="112" rx="14" fill="#254D43" stroke="#2b2e36" stroke-width="2"/>
+<text x="632.0" y="358" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">Pass</text>
+<text x="632.0" y="390" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="27" font-weight="bold">5</text>
+</svg>
