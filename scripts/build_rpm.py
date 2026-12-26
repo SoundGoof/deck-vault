@@ -33,7 +33,10 @@ def source_files(root):
     files = [root / name for name in ("pyproject.toml", "README.md", "LICENSE", "deck-vault")]
     for directory, pattern in (("deck_vault", "*.py"), ("tests", "*.py"),
                                ("scripts", "*.py"), ("packaging", "*.spec.in"),
-                               ("packaging", "*.desktop"), (".github/workflows", "*.yml")):
+                               ("packaging", "*.desktop"), (".github/workflows", "*.yml"),
+                               *(("packaging/debian", name) for name in (
+                                   "control", "copyright", "rules", "py3dist-overrides", "deck-vault.*")),
+                               ("packaging/debian/source", "format")):
         files.extend(sorted((root / directory).glob(pattern)))
     for path in files:
         if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root.resolve()):

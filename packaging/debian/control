@@ -1,0 +1,46 @@
+Source: deck-vault
+Section: utils
+Priority: optional
+Maintainer: soundgoof <193698+SoundGoof@users.noreply.github.com>
+Rules-Requires-Root: no
+Standards-Version: 4.7.2
+Homepage: https://github.com/SoundGoof/deck-vault
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               pybuild-plugin-pyproject,
+               python3-all,
+               python3-setuptools (>= 77),
+               python3-pytest,
+               python3-cryptography (>= 41),
+               python3-fido2 (>= 2),
+               python3-pyside6.qtcore (>= 6.8),
+               python3-pyside6.qtgui,
+               python3-pyside6.qtwidgets,
+               python3-pyside6.qttest,
+               python3-gi,
+               gir1.2-glib-2.0,
+               libei1 (>= 1.4),
+               libxkbcommon0,
+               xkb-data,
+               desktop-file-utils,
+               fonts-dejavu-core
+
+Package: deck-vault
+Architecture: all
+Depends: ${python3:Depends},
+         ${misc:Depends},
+         python3-gi,
+         gir1.2-glib-2.0,
+         qt6-wayland,
+         libei1 (>= 1.4),
+         libxkbcommon0,
+         xkb-data,
+         xdg-desktop-portal (>= 1.20),
+         xdg-desktop-portal-gnome | xdg-desktop-portal-kde
+Description: Local encrypted password vault for OpenDeck
+ Deck Vault stores encrypted passwords and HOTP tokens and types them using
+ OpenDeck actions, Wayland keyboard permission, or a CH9329 serial adapter.
+ Includes a Qt GUI, command-line interface, and optional YubiKey unlocking.
+ .
+ OpenDeck is installed separately. User vaults and profiles are not modified
+ by installing, upgrading, or removing this package.

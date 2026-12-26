@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+# Tests run from the unpacked source, where the build scripts they check are present.
+export QT_QPA_PLATFORM = offscreen
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+override_dh_auto_test:
+	python3 -m pytest -q
+	desktop-file-validate packaging/local.deck-vault.desktop

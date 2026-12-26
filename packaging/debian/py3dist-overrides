@@ -1,0 +1,2 @@
+# Ubuntu and Debian split PySide6 into one package per Qt module.
+PySide6_Essentials python3-pyside6.qtcore (>= 6.8), python3-pyside6.qtgui, python3-pyside6.qtwidgets

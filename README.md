@@ -17,19 +17,19 @@ password button. Enter is optional for each entry and can be overridden in the C
   <img src="docs/gui.png" alt="The Deck Vault window in a dark theme with the Passwords tab open, showing four example entries" width="30%">
 </p>
 
-## RPM packages and GitHub releases
+## Packages and GitHub releases
 
-The GitHub workflow in `.github/workflows/release.yml` builds a native RPM for
-**Fedora 45**. The build runs the full test suite and checks the installed CLI,
-Qt initialization, and the windowless agent. The package is then installed beside
-GNOME Shell, without any KDE packages, and checked in a real headless GNOME
-session (see below).
-Pull requests, pushes to `main`/`master`, and manual runs build and test the RPM
-without publishing a release. Pushing a version tag such as `v0.1.0` also creates
-a GitHub Release with the tested binary and source RPM, the source archive, and
-`SHA256SUMS`. The tag must match `project.version` in `pyproject.toml`. The tests,
-the installation check and the GNOME session check must all pass before
-publication. Build
+The GitHub workflow in `.github/workflows/release.yml` builds two native packages:
+an RPM for **Fedora 45** and a `.deb` for **Ubuntu 26.04 LTS**. Each build runs the
+full test suite and checks the installed CLI, Qt initialization, and the
+windowless agent. Each package is then installed beside GNOME Shell, without any
+KDE packages, and checked in a real headless GNOME session (see below).
+Pull requests, pushes to `main`/`master`, and manual runs build and test the
+packages without publishing a release. Pushing a version tag such as `v0.1.0`
+also creates a GitHub Release with the tested RPM, source RPM and `.deb`, the
+source archive, and `SHA256SUMS`. The tag must match `project.version` in
+`pyproject.toml`. The tests, the installation checks and the GNOME session checks
+must all pass before publication. Build
 artifacts have separate checksums; the release job verifies and combines them.
 
 To publish a release:
@@ -45,21 +45,33 @@ with `contents: write`. Tags publish automatically; use a manual workflow run
 to try a build first. Each published version needs a new version number and tag;
 the workflow does not overwrite existing releases.
 
-Download the `.fc45` RPM from Releases. `noarch` means there is no compiled
-application code; it does **not** make the RPM portable to distributions with a
-different Python version. On Fedora 45:
+Download the package for your distribution from Releases. Neither contains
+compiled code, but each is built for one release and is **not** portable to
+distributions with a different Python version.
+
+On Fedora 45:
 
 ```sh
 sudo dnf install ./deck-vault-0.1.0-1.fc45.noarch.rpm
 deck-vault gui
 ```
 
-The RPM installs `/usr/bin/deck-vault`, the Python modules, and a Deck Vault
+On Ubuntu 26.04 LTS:
+
+```sh
+sudo apt install ./deck-vault_0.1.0-1+ubuntu26.04_all.deb
+deck-vault gui
+```
+
+Both packages install `/usr/bin/deck-vault`, the Python modules, and a Deck Vault
 application-menu launcher. Distribution repositories supply the dependencies,
-including Qt/PySide6 and a KDE or GNOME portal backend. It does not require a
-checkout or `.venv`, and installing it does not require switching desktop.
-OpenDeck is installed separately. Packages are currently unsigned; the release
-includes SHA-256 checksums, not an RPM signing key.
+including Qt/PySide6 and a KDE or GNOME portal backend. Nothing is downloaded
+from PyPI, no checkout or `.venv` is needed, and installing does not require
+switching desktop. OpenDeck is installed separately. Packages are currently
+unsigned; the release includes SHA-256 checksums, not a signing key.
+
+Older Ubuntu releases are not supported: 24.04 LTS has no PySide6 package, and
+its libei and desktop portal are too old.
 
 Enterprise Linux 10 is not a target at present: the YubiKey library
 (`python3-fido2`) is not packaged for it, in the distribution or in EPEL 10.
@@ -70,9 +82,9 @@ ScreenShield services. Missing or failed lock-state checks disable typing; a
 screen-lock service restart locks the vault. Container checks exercise these
 paths with simulated desktop and hardware boundaries.
 
-GNOME on Fedora 45 is additionally checked against the real thing.
-`scripts/gnome_session_check.py` starts GNOME Shell headless in the CI container
-and verifies that Deck Vault finds GNOME's screen lock, that locking the screen
+GNOME is additionally checked against the real thing, on Fedora 45 (GNOME 51) and
+on Ubuntu 26.04 (GNOME 50). `scripts/gnome_session_check.py` starts GNOME Shell
+headless in the CI container and verifies that Deck Vault finds GNOME's screen lock, that locking the screen
 locks the vault, that nothing can be read while the screen is locked, that typing
 is refused without keyboard permission, and that GNOME's portal accepts Deck
 Vault's identity and offers keyboard access. GNOME Shell only enables its screen
@@ -97,10 +109,11 @@ or update a previous `~/.local/bin/deck-vault` symlink if it still targets the
 checkout. Back up those files before changing them.
 
 For local builds, install the build dependencies listed in the workflow, then run
-`python3 scripts/build_rpm.py`. Assets are written to `dist/`. The source archive
+`python3 scripts/build_rpm.py` on Fedora or `python3 scripts/build_deb.py` on
+Ubuntu. Assets are written to `dist/`. The source archive
 uses an explicit allowlist of source, tests, packaging and workflow files; it
 excludes local vaults, tooling state, credentials, caches, and the virtualenv.
-`--source-only` builds just the source archive and checksums.
+With `build_rpm.py`, `--source-only` builds just the source archive and checksums.
 
 ## Run
 
@@ -110,6 +123,14 @@ no virtual environment or PyPI download is needed. On Fedora:
 ```sh
 sudo dnf install python3-pyside6 python3-cryptography python3-fido2 python3-gobject \
     qt6-qtwayland libei libxkbcommon xkeyboard-config
+```
+
+On Ubuntu 26.04:
+
+```sh
+sudo apt install python3-pyside6.qtcore python3-pyside6.qtgui python3-pyside6.qtwidgets \
+    python3-cryptography python3-fido2 python3-gi gir1.2-glib-2.0 qt6-wayland \
+    libei1 libxkbcommon0 xkb-data
 ```
 
 This needs PySide6 6.8 or later, Python-FIDO2 2.0 or later, and libei 1.4 or
