@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deck-vault"
+version = "0.1.0"
+description = "A local encrypted password vault for OpenDeck"
+authors = [{name = "soundgoof"}]
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["cryptography>=41", "PySide6-Essentials>=6.8,<7", "fido2>=1.2,<3"]
+
+[project.scripts]
+deck-vault = "deck_vault.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["deck_vault*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+

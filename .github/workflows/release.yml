@@ -1,0 +1,162 @@
+name: Test and build RPM releases
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: RPM / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: fedora-45
+            image: registry.fedoraproject.org/fedora:45
+            family: fedora
+          - target: el10
+            image: quay.io/rockylinux/rockylinux:10
+            family: el
+    container: ${{ matrix.image }}
+    timeout-minutes: 25
+    env:
+      QT_QPA_PLATFORM: offscreen
+      RPM_FAMILY: ${{ matrix.family }}
+    steps:
+      - name: Enable EL10 build repositories
+        if: matrix.family == 'el'
+        run: |
+          dnf install -y epel-release dnf-plugins-core
+          dnf config-manager --set-enabled crb
+      - name: Install build dependencies
+        run: >-
+          dnf install -y --setopt=install_weak_deps=False git rpm-build
+          python3-devel pyproject-rpm-macros python3-setuptools python3-wheel
+          python3-pip python3-pytest python3-cryptography python3-fido2
+          python3-pyside6 python3-gobject libei libxkbcommon xkeyboard-config
+          desktop-file-utils dejavu-sans-fonts
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and run the test suite
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$REF_TYPE" == tag ]]; then
+            args+=(--tag "$REF_NAME")
+          fi
+          python3 scripts/build_rpm.py "${args[@]}"
+      - name: Check installation outside the checkout
+        shell: bash
+        run: |
+          dnf install -y --setopt=install_weak_deps=False dist/*.noarch.rpm
+          cd "$(mktemp -d)"
+          XDG_RUNTIME_DIR="$(mktemp -d)"
+          XDG_DATA_HOME="$(mktemp -d)"
+          export XDG_RUNTIME_DIR XDG_DATA_HOME
+          /usr/bin/deck-vault --help
+          python3 - <<'PY'
+          import json
+          import subprocess
+          import time
+          from pathlib import Path
+          from deck_vault.paths import launcher_path
+          from deck_vault.gui import create_application
+          from deck_vault import ei_keyboard, portal, serial_keyboard, yubikey
+          from gi.repository import Gio
+          assert launcher_path() == Path('/usr/bin/deck-vault')
+          app = create_application([])
+          assert app.platformName() == 'offscreen'
+          status_command = ['/usr/bin/deck-vault', 'status']
+          # Nothing is started on demand: without the app there is no agent.
+          assert subprocess.run(status_command, capture_output=True, timeout=15).returncode == 1
+          agent = subprocess.Popen(['/usr/bin/deck-vault', 'agent'])
+          try:
+              deadline = time.monotonic() + 30
+              while True:
+                  probe = subprocess.run(status_command, capture_output=True, text=True, timeout=15)
+                  if probe.returncode == 0:
+                      break
+                  assert agent.poll() is None and time.monotonic() < deadline, probe.stderr
+                  time.sleep(0.2)
+              status = json.loads(probe.stdout)
+              assert status['locked'] and not status['initialized']
+              assert not status['keyboard_ready']
+          finally:
+              agent.terminate()
+              assert agent.wait(timeout=15) == 0
+          PY
+      - name: Upload tested release assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: deck-vault-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  gnome:
+    name: GNOME session / fedora-45
+    needs: build
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 20
+    steps:
+      - name: Install GNOME Shell with the GNOME portal backend
+        run: >-
+          dnf install -y --setopt=install_weak_deps=False git gnome-shell
+          xdg-desktop-portal-gnome mesa-dri-drivers dbus-daemon dbus-tools
+          python3-dbusmock
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: deck-vault-fedora-45
+          path: dist
+      - name: Install the tested RPM beside GNOME, without KDE
+        shell: bash
+        run: |
+          dnf install -y --setopt=install_weak_deps=False dist/*.noarch.rpm
+          rpm -q deck-vault xdg-desktop-portal-gnome
+          if rpm -q xdg-desktop-portal-kde; then
+            echo "The package pulled in KDE's portal backend although GNOME's was installed." >&2
+            exit 1
+          fi
+      - name: Check screen locking and the portal in a headless GNOME session
+        run: python3 scripts/gnome_session_check.py --container
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [build, gnome]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: deck-vault-*
+          path: artifacts
+      - name: Combine verified packages
+        run: python3 scripts/collect_release.py artifacts dist
+      - name: Verify checksums and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        working-directory: dist
+        run: |
+          sha256sum --check SHA256SUMS
+          gh release create "$RELEASE_TAG" ./* --verify-tag --generate-notes --title "Deck Vault $RELEASE_TAG"

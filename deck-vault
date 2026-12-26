@@ -1,0 +1,13 @@
+#!/usr/bin/python3
+import os
+from pathlib import Path
+import sys
+
+# Keep existing OpenDeck/desktop launchers working with project-local Qt wheels.
+environment = Path(__file__).resolve().parent / ".venv"
+if (environment / "bin/python").exists() and Path(sys.prefix) != environment:
+    os.execv(str(environment / "bin/python"), [str(environment / "bin/python"), str(Path(__file__).resolve()), *sys.argv[1:]])
+
+from deck_vault.cli import main
+
+main()

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Deck Vault
+Comment=Encrypted passwords for your Stream Deck
+Exec=/usr/bin/deck-vault gui
+Icon=dialog-password
+Terminal=false
+Categories=Utility;Security;
