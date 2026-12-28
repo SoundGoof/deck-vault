@@ -138,6 +138,7 @@ def test_counter_exhaustion_never_wraps(vault):
 
 def test_enter_setting_and_delete_require_unlock(vault):
     vault.set_hotp_enter("duo", True)
+    vault.set_repeat_block(0)  # This test types the same token twice in a row.
     keyboard = Keyboard()
     agent = Agent(vault, keyboard)
     agent.dispatch({"command": "hotp-type", "name": "duo"})

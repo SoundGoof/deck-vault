@@ -84,6 +84,19 @@ class Agent:
         self.server = None
         self.hardware_cancel = None
         self.touch_step = None  # Which touch an enrollment is waiting for; shown by the app.
+        self.clock = time.monotonic
+        self.typed = {}  # When typing of each password or token last ended.
+
+    def refuse_repeat(self, kind, name):
+        """Refuse to type what was typed a moment ago.
+
+        Requests are handled one at a time, so presses made during typing wait in
+        line. Without this, a bouncing or double-pressed key types the secret again.
+        """
+        block = self.vault.repeat_block()
+        if block and self.clock() - self.typed.get((kind, name), -block) < block:
+            self.vault.record_blocked(name, hotp=kind == "hotp")
+            raise VaultError("Blocked: this was typed a moment ago. Nothing was typed.")
 
     def serial_input(self):
         from .serial_keyboard import SerialKeyboard
@@ -247,6 +260,7 @@ class Agent:
             if enter is not None and type(enter) is not bool:
                 raise VaultError("Enter must be true or false.")
             self.vault.hotp_token(request["name"])
+            self.refuse_repeat("hotp", request["name"])
             keyboard = self.input()
             if not keyboard.ready:
                 raise VaultError("Enable keyboard access in the app before typing HOTP codes.")
@@ -261,6 +275,7 @@ class Agent:
                 raise VaultError("HOTP typing failed; the code may have been partially typed. The counter was advanced.") from None
             finally:
                 code = None
+                self.typed["hotp", request["name"]] = self.clock()
             self.vault.finish_use(identifier, "typed")
             self.vault.touch()
         elif command == "put":
@@ -273,6 +288,8 @@ class Agent:
             self.vault.delete(request["name"])
         elif command == "timeout":
             self.vault.set_timeout(request["seconds"])
+        elif command == "repeat-block":
+            self.vault.set_repeat_block(request["seconds"])
         elif command == "disable-keyboard":
             if self.keyboard:
                 self.keyboard.close()
@@ -294,6 +311,7 @@ class Agent:
                 raise VaultError("Enter must be true or false.")
             name = self.vault.button_name(request["slot"]) if command == "type-slot" else request["name"]
             entry = self.vault.get(name)
+            self.refuse_repeat("password", name)
             identifier = self.vault.begin_use(name)
             try:
                 effective_enter = entry["enter"] if enter is None else enter
@@ -309,6 +327,7 @@ class Agent:
                 raise
             finally:
                 entry = None
+                self.typed["password", name] = self.clock()
             self.vault.finish_use(identifier, "typed")
             self.vault.touch()
         else:

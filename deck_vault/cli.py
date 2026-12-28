@@ -62,6 +62,9 @@ def parser():
     slot_enter.add_argument("--no-enter", dest="enter", action="store_false")
     timeout = commands.add_parser("timeout", help="Set idle auto-lock seconds (30–86400; 0 disables idle locking)")
     timeout.add_argument("seconds", type=int)
+    repeat = commands.add_parser("repeat-block", help="Seconds during which the same password or token is not typed "
+                                 "again (0–60, decimals allowed; 0 turns it off)")
+    repeat.add_argument("seconds", type=float)
     history = commands.add_parser("history", help="Show password-use history (requires unlock)")
     history.add_argument("--limit", type=int, default=200)
     commands.add_parser("hotp-list", help="List HOTP token names and counters; no secrets")
@@ -185,7 +188,7 @@ def main(argv=None):
                 raise VaultError("Run HOTP resync in an interactive terminal; codes are sensitive.")
             if command in ("type", "hotp-type"):
                 fields["enter"] = args.enter
-        elif command == "timeout":
+        elif command in ("timeout", "repeat-block"):
             fields = {"seconds": args.seconds}
         elif command == "serial-port":
             fields = {"port": args.port}

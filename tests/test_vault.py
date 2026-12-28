@@ -116,6 +116,7 @@ def test_enter_overrides_and_locked_typing(vault):
     keyboard = Keyboard()
     agent = Agent(vault, keyboard)
     vault.put("example", "abc!", True, "Never type this comment")
+    vault.set_repeat_block(0)  # This test types the same password twice in a row.
     agent.dispatch({"command": "type", "name": "example"})
     agent.dispatch({"command": "type", "name": "example", "enter": False})
     vault.put("example", "abc!", False)
