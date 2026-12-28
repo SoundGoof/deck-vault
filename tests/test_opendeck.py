@@ -24,7 +24,7 @@ def test_five_password_layout():
     updated = bottom_row(original, "/tmp/app folder/deck-vault")
     assert original == before
     assert updated["keys"][:8] == before["keys"][:8]
-    assert [k["context"] for k in updated["keys"][10:]] == [f"Keypad.{i}.2" for i in range(5)]
+    assert [k["context"] for k in updated["keys"][10:]] == [f"Keypad.{10 + i}.0" for i in range(5)]
     for slot in range(1, 6):
         assert updated["keys"][9 + slot]["settings"]["down"] == f"'/tmp/app folder/deck-vault' type-slot {slot}"
         assert updated["keys"][9 + slot]["states"][0]["text_override"] == f"Pass\n{slot}"
@@ -49,7 +49,7 @@ def test_controls_use_rightmost_free_second_row_keys_and_preserve_actions():
     assert original == before
     assert all(updated["keys"][i] == before["keys"][i] for i in (0, 1, 2, 3, 4, 5, 6, 9))
     assert [updated["keys"][i]["settings"]["down"] for i in (7, 8)] == ["/tmp/deck-vault gui", "/tmp/deck-vault lock"]
-    assert [updated["keys"][i]["context"] for i in (7, 8)] == ["Keypad.2.1", "Keypad.3.1"]
+    assert [updated["keys"][i]["context"] for i in (7, 8)] == ["Keypad.7.0", "Keypad.8.0"]
     for i in (7, 8, *range(10, 15)):
         assert updated["keys"][i]["states"][0]["image_override"] == BLANK_BUTTON_IMAGE
 
@@ -71,11 +71,32 @@ def test_hotp_second_row_preserves_every_existing_action():
     updated = hotp_button(original, "/tmp/app folder/deck-vault")
     assert all(updated["keys"][i] == original["keys"][i] for i in range(15) if i != 5)
     assert updated["keys"][5]["settings"]["down"] == "'/tmp/app folder/deck-vault' hotp-type duo"
-    assert updated["keys"][5]["context"] == "Keypad.0.1"
+    assert updated["keys"][5]["context"] == "Keypad.5.0"
     with pytest.raises(VaultError, match="occupied"):
         hotp_button(updated, "/tmp/deck-vault")
     with pytest.raises(VaultError, match="second-row"):
         hotp_button(original, "/tmp/deck-vault", index=0)
+
+
+def test_keys_named_by_column_and_row_are_renamed_to_their_slot():
+    """0.1.0 wrote "Keypad.<column>.<row>"; OpenDeck needs "Keypad.<slot>.0" to redraw a pressed key."""
+    template = profile()["keys"][0]
+    right = hotp_button(bottom_row(empty_profile(), "/tmp/deck-vault", template), "/tmp/deck-vault")
+    assert desktop_layout(right, "/tmp/deck-vault", hotp="duo") is None
+    wrong = copy.deepcopy(right)
+    wrong["keys"][0] = copy.deepcopy(template)
+    wrong["keys"][6] = {**copy.deepcopy(template), "context": "Keypad.9.9"}
+    for index in (5, 8, 9, *range(10, 15)):
+        wrong["keys"][index]["context"] = f"Keypad.{index % 5}.{index // 5}"
+        wrong["keys"][index]["states"][0].update(image="0.svg", image_override="0-user.svg")
+    before = copy.deepcopy(wrong)
+    updated = desktop_layout(wrong, "/tmp/deck-vault", hotp="duo")
+    assert wrong == before
+    # Its own keys get the slot's name and a fresh picture; other people's keys are left alone.
+    assert updated["keys"][5:6] + updated["keys"][8:] == right["keys"][5:6] + right["keys"][8:]
+    assert updated["keys"][:5] + updated["keys"][6:8] == before["keys"][:5] + before["keys"][6:8]
+    assert desktop_layout(updated, "/tmp/deck-vault", hotp="duo") is None
+    assert opendeck.renamed(wrong, "/tmp/another/deck-vault") is wrong
 
 
 def empty_profile():
