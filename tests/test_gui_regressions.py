@@ -239,6 +239,12 @@ def test_lock_while_retrieving_does_not_expose_password(editor, purpose):
     assert gui.QApplication.clipboard().text() == ""
 
 
+def test_settings_show_the_running_version(editor):
+    from deck_vault.paths import version
+    assert editor.window.version_label.text() == f"Deck Vault version {version()}"
+    assert version() != "unknown"
+
+
 def test_repeat_block_is_shown_and_saved(editor):
     window = editor.window
     assert window.repeat_block.value() == 2

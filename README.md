@@ -293,6 +293,7 @@ A blocked token keeps its counter. This setting is saved in the vault.
 ./deck-vault repeat-block 2        # Same password not typed again within 2 seconds; 0 turns it off
 ./deck-vault lock
 ./deck-vault status
+./deck-vault --version             # Also shown at the bottom of the Settings page
 ./deck-vault delete password-3
 ```
 

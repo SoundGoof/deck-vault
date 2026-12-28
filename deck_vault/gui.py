@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from .service import HostedAgent, rpc
-from .paths import launcher_path
+from .paths import launcher_path, version
 from .storage import PASSWORD_SLOTS, SERIAL_LAYOUTS, VaultError
 
 
@@ -540,6 +540,8 @@ class App(QWidget):
         settings_layout.addWidget(self.change_master_button)
         settings_layout.addWidget(label("Requires your current password. If a YubiKey is enrolled, connect it to preserve its access. The vault locks after the change."))
         settings_layout.addStretch()
+        self.version_label = label(f"Deck Vault version {version()}")
+        settings_layout.addWidget(self.version_label)
         self.tabs.addTab(settings_page, "Settings")
         self.tabs.currentChanged.connect(self.tab_changed)
         self.pages.addWidget(self.unlocked_page)

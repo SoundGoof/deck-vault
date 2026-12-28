@@ -7,12 +7,14 @@ import shutil
 import subprocess
 import sys
 
+from .paths import version
 from .service import rpc
 from .storage import Vault, VaultError, PASSWORD_SLOTS, SERIAL_LAYOUTS
 
 
 def parser():
     result = argparse.ArgumentParser(description="Encrypted local password vault for OpenDeck")
+    result.add_argument("--version", action="version", version=f"deck-vault {version()}")
     commands = result.add_subparsers(dest="command")
     for command, help_text in (
         ("gui", "Open the vault window"), ("agent", "Run without a window, for terminal-only use"),

@@ -7,7 +7,7 @@ import tarfile
 
 import pytest
 
-from deck_vault import paths
+from deck_vault import cli, paths
 
 # RPM tests import the installed package, with the source root absent from sys.path.
 build_script = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/build_rpm.py"))
@@ -122,3 +122,26 @@ def test_source_compression_can_differ_but_source_contents_cannot(tmp_path):
     (artifacts / "1/SHA256SUMS").write_text(f"{hashlib.sha256(data).hexdigest()}  source.tar.gz\n")
     with pytest.raises(ValueError, match="Conflicting build assets"):
         collect(artifacts, tmp_path / "conflict")
+
+
+def test_version_comes_from_the_checkout_or_the_installed_package(monkeypatch, tmp_path, capsys):
+    version, _ = metadata(Path(__file__).resolve().parents[1], None)
+    assert paths.version() == version
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["--version"])
+    assert stop.value.code == 0 and capsys.readouterr().out == f"deck-vault {version}\n"
+    # An installed copy has no pyproject.toml of its own beside it and asks the package metadata.
+    installed = tmp_path / "site-packages"
+    (installed / "deck_vault").mkdir(parents=True)
+    monkeypatch.setattr(paths, "__file__", str(installed / "deck_vault/paths.py"))
+    monkeypatch.setattr(paths.metadata, "version", lambda name: {"deck-vault": "9.8.7"}[name])
+    assert paths.version() == "9.8.7"
+    (installed / "pyproject.toml").write_text('[project]\nname = "something-else"\nversion = "1.2.3"\n')
+    assert paths.version() == "9.8.7"
+    (installed / "pyproject.toml").write_text("not toml at all [")
+    assert paths.version() == "9.8.7"
+
+    def missing(name):
+        raise paths.metadata.PackageNotFoundError(name)
+    monkeypatch.setattr(paths.metadata, "version", missing)
+    assert paths.version() == "unknown"
