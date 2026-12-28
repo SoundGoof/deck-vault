@@ -25,7 +25,7 @@ full test suite and checks the installed CLI, Qt initialization, and the
 windowless agent. Each package is then installed beside GNOME Shell, without any
 KDE packages, and checked in a real headless GNOME session (see below).
 Pull requests, pushes to `main`/`master`, and manual runs build and test the
-packages without publishing a release. Pushing a version tag such as `v0.1.0`
+packages without publishing a release. Pushing a version tag such as `v0.1.1`
 also creates a GitHub Release with the tested RPM, source RPM and `.deb`, the
 source archive, and `SHA256SUMS`. The tag must match `project.version` in
 `pyproject.toml`. The tests, the installation checks and the GNOME session checks
@@ -36,8 +36,8 @@ To publish a release:
 
 ```sh
 # Commit the desired project.version and source changes first.
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
 
 No separate GitHub token is needed: the release job uses GitHub's built-in token
@@ -52,14 +52,14 @@ distributions with a different Python version.
 On Fedora 45:
 
 ```sh
-sudo dnf install ./deck-vault-0.1.0-1.fc45.noarch.rpm
+sudo dnf install ./deck-vault-0.1.1-1.fc45.noarch.rpm
 deck-vault gui
 ```
 
 On Ubuntu 26.04 LTS:
 
 ```sh
-sudo apt install ./deck-vault_0.1.0-1+ubuntu26.04_all.deb
+sudo apt install ./deck-vault_0.1.1-1+ubuntu26.04_all.deb
 deck-vault gui
 ```
 

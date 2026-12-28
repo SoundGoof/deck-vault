@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "deck-vault"
-version = "0.1.0"
+version = "0.1.1"
 description = "A local encrypted password vault for OpenDeck"
 authors = [{name = "soundgoof"}]
 license = "GPL-3.0-only"
