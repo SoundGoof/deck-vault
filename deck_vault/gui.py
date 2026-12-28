@@ -12,11 +12,11 @@ from PySide6.QtGui import QClipboard, QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QGroupBox,
     QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton,
-    QPlainTextEdit, QProgressBar, QSizePolicy, QSpinBox, QStackedWidget, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget,
+    QPlainTextEdit, QProgressBar, QSizePolicy, QSpinBox, QDoubleSpinBox, QStackedWidget, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .service import HostedAgent, rpc
-from .paths import launcher_path
+from .paths import launcher_path, version
 from .storage import PASSWORD_SLOTS, SERIAL_LAYOUTS, VaultError
 
 
@@ -196,6 +196,7 @@ class App(QWidget):
         self.hotp_snapshot = None
         self.history_snapshot = None
         self.pending_timeout = None
+        self.pending_repeat_block = None
         self.pending_table_edits = {}
         self.table_edit_inflight = False
         self.editing_name = None
@@ -433,6 +434,22 @@ class App(QWidget):
         self.disable_idle_lock.toggled.connect(lambda disabled: self.timeout_button.setEnabled(not disabled))
         timeout_controls.addWidget(self.timeout_button)
         idle.addRow(self.disable_idle_lock, timeout_controls)
+        repeat_controls = QHBoxLayout()
+        self.repeat_block = QDoubleSpinBox()
+        self.repeat_block.setRange(0, 60)
+        self.repeat_block.setDecimals(1)
+        self.repeat_block.setSingleStep(0.5)
+        self.repeat_block.setSuffix(" seconds")
+        self.repeat_block.setSpecialValueText("Off")
+        self.repeat_block.setValue(2)
+        self.repeat_block.setAccessibleName("Repeat block")
+        self.repeat_block.setToolTip("After a password or token is typed, typing the same one again is refused "
+                                     "for this long. Stops a bouncing or double-pressed button.")
+        repeat_controls.addWidget(self.repeat_block)
+        self.repeat_block_button = QPushButton("Set")
+        self.repeat_block_button.clicked.connect(self.set_repeat_block)
+        repeat_controls.addWidget(self.repeat_block_button)
+        idle.addRow("Block repeated typing for", repeat_controls)
         layout.addLayout(idle)
         history_page = QWidget()
         history_layout = QVBoxLayout(history_page)
@@ -523,6 +540,8 @@ class App(QWidget):
         settings_layout.addWidget(self.change_master_button)
         settings_layout.addWidget(label("Requires your current password. If a YubiKey is enrolled, connect it to preserve its access. The vault locks after the change."))
         settings_layout.addStretch()
+        self.version_label = label(f"Deck Vault version {version()}")
+        settings_layout.addWidget(self.version_label)
         self.tabs.addTab(settings_page, "Settings")
         self.tabs.currentChanged.connect(self.tab_changed)
         self.pages.addWidget(self.unlocked_page)
@@ -742,6 +761,7 @@ class App(QWidget):
             self.clear_copied_password()
             self.pending_save_revision = None
             self.pending_timeout = None
+            self.pending_repeat_block = None
             self.pending_table_edits.clear()
             if self.busy:
                 self.pending_lock = (callback, fields)
@@ -923,6 +943,9 @@ class App(QWidget):
             if command == "timeout":
                 self.pending_timeout = None
                 self.sync_timeout_controls(self.state["timeout"])
+            if command == "repeat-block":
+                self.pending_repeat_block = None
+                self.repeat_block.setValue(self.state["repeat_block"])
             if table_edit:
                 self.pending_table_edits.clear()
                 self.table.blockSignals(True)
@@ -961,6 +984,7 @@ class App(QWidget):
             if revision == self.editor_revision:
                 self.save(create=create)
         self.save_pending_timeout()
+        self.save_pending_repeat_block()
         self.save_pending_table_edits()
         if self.close_requested and not self.busy and not self.closed:
             self.lock_before_close()
@@ -977,6 +1001,9 @@ class App(QWidget):
         if not status["locked"] and self.pending_timeout is None and (
                 old is None or old["locked"] or old["timeout"] != status["timeout"]):
             self.sync_timeout_controls(status["timeout"])
+        if not status["locked"] and self.pending_repeat_block is None and (
+                old is None or old["locked"] or old["repeat_block"] != status["repeat_block"]):
+            self.repeat_block.setValue(status["repeat_block"])
         if status["locked"] and self.hotp_export_dialog:
             self.hotp_export_dialog.reject()
         self.pages.setEnabled(True)
@@ -1001,6 +1028,7 @@ class App(QWidget):
             for choice in self.button_choices:
                 choice.clear()
             self.pending_timeout = None
+            self.pending_repeat_block = None
             self.pending_table_edits.clear()
             self.hotp_snapshot = None
             self.history_snapshot = None
@@ -1367,6 +1395,7 @@ class App(QWidget):
                 return
             self.history_table.setRowCount(0)
             results = {"typed": "Typed", "failed": "Failed / may be partial", "requested": "Completion unknown", "resync": "3 resync codes generated",
+                       "blocked": "Blocked: repeated too soon",
                        "retrieved-for-show": "Retrieved for display", "retrieved-for-copy": "Retrieved for copying"}
             for event in events:
                 row = self.history_table.rowCount()
@@ -1654,6 +1683,26 @@ class App(QWidget):
             setting = "disabled" if seconds == 0 else f"set to {seconds} seconds"
             self.note.setText(f"Idle auto-lock {setting}. Screen locking still locks the vault.")
         self.work("timeout", saved, seconds=seconds)
+
+    def set_repeat_block(self):
+        if self.state is None or self.state["locked"] or self.close_requested:
+            return
+        self.pending_repeat_block = round(self.repeat_block.value(), 1)
+        self.note.setText("Saving repeat block…")
+        self.save_pending_repeat_block()
+
+    def save_pending_repeat_block(self):
+        if self.pending_repeat_block is None or self.busy:
+            return
+        if self.closed or self.close_requested or self.state is None or self.state["locked"]:
+            self.pending_repeat_block = None
+            return
+        seconds, self.pending_repeat_block = self.pending_repeat_block, None
+        def saved(_):
+            self.state["repeat_block"] = seconds
+            self.note.setText(f"The same password or token is not typed again within {seconds:g} seconds."
+                              if seconds else "Repeat block is off.")
+        self.work("repeat-block", saved, seconds=seconds)
 
     def prepare(self):
         if self.busy:

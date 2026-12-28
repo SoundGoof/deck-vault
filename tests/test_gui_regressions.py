@@ -239,6 +239,41 @@ def test_lock_while_retrieving_does_not_expose_password(editor, purpose):
     assert gui.QApplication.clipboard().text() == ""
 
 
+def test_settings_show_the_running_version(editor):
+    from deck_vault.paths import version
+    assert editor.window.version_label.text() == f"Deck Vault version {version()}"
+    assert version() != "unknown"
+
+
+def test_repeat_block_is_shown_and_saved(editor):
+    window = editor.window
+    assert window.repeat_block.value() == 2
+    window.repeat_block.setValue(1.5)
+    window.repeat_block_button.click()
+    editor.settle()
+    assert editor.vault.repeat_block() == window.state["repeat_block"] == 1.5
+    window.repeat_block.setValue(0)
+    assert window.repeat_block.text() == "Off"
+    window.repeat_block_button.click()
+    editor.settle()
+    assert editor.vault.repeat_block() == 0
+    assert window.note.text() == "Repeat block is off."
+    editor.vault.set_repeat_block(4)
+    window.refresh()
+    editor.settle()
+    assert window.repeat_block.value() == 4
+    # A setting chosen while another request runs is saved when that request ends, unless the vault locks first.
+    started, release = editor.hold("status")
+    window.refresh()
+    editor.wait(started.is_set)
+    window.repeat_block.setValue(7)
+    window.repeat_block_button.click()
+    assert window.pending_repeat_block == 7
+    release.set()
+    editor.settle()
+    assert editor.vault.repeat_block() == 7
+
+
 @pytest.mark.parametrize("fail", [False, True])
 @pytest.mark.parametrize("close", [False, True])
 def test_lock_during_background_request(editor, fail, close):

@@ -25,7 +25,7 @@ full test suite and checks the installed CLI, Qt initialization, and the
 windowless agent. Each package is then installed beside GNOME Shell, without any
 KDE packages, and checked in a real headless GNOME session (see below).
 Pull requests, pushes to `main`/`master`, and manual runs build and test the
-packages without publishing a release. Pushing a version tag such as `v0.1.0`
+packages without publishing a release. Pushing a version tag such as `v0.1.1`
 also creates a GitHub Release with the tested RPM, source RPM and `.deb`, the
 source archive, and `SHA256SUMS`. The tag must match `project.version` in
 `pyproject.toml`. The tests, the installation checks and the GNOME session checks
@@ -36,8 +36,8 @@ To publish a release:
 
 ```sh
 # Commit the desired project.version and source changes first.
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
 
 No separate GitHub token is needed: the release job uses GitHub's built-in token
@@ -52,14 +52,14 @@ distributions with a different Python version.
 On Fedora 45:
 
 ```sh
-sudo dnf install ./deck-vault-0.1.0-1.fc45.noarch.rpm
+sudo dnf install ./deck-vault-0.1.1-1.fc45.noarch.rpm
 deck-vault gui
 ```
 
 On Ubuntu 26.04 LTS:
 
 ```sh
-sudo apt install ./deck-vault_0.1.0-1+ubuntu26.04_all.deb
+sudo apt install ./deck-vault_0.1.1-1+ubuntu26.04_all.deb
 deck-vault gui
 ```
 
@@ -262,6 +262,13 @@ immediately), or run `./deck-vault timeout 0`. Uncheck it to re-enable the timer
 use **Set** to save a different duration. This setting is saved in the vault. Screen locking
 still locks the vault, even with idle auto-lock disabled and keyboard access off.
 
+A bouncing or double-pressed button would otherwise type a password twice, since
+presses made during typing wait in line. After a password or HOTP token is typed,
+a request for the same one is therefore refused for 2 seconds, counted from the end
+of typing; other passwords are not held back. Change the time under **Block repeated
+typing for** (0 to 60 seconds, **Off** at 0) or with `./deck-vault repeat-block 1.5`.
+A blocked token keeps its counter. This setting is saved in the vault.
+
 ## CLI
 
 ```sh
@@ -283,8 +290,10 @@ still locks the vault, even with idle auto-lock disabled and keyboard access off
 ./deck-vault history               # Latest 200 retrievals, newest first
 ./deck-vault history --limit 20
 ./deck-vault timeout 600
+./deck-vault repeat-block 2        # Same password not typed again within 2 seconds; 0 turns it off
 ./deck-vault lock
 ./deck-vault status
+./deck-vault --version             # Also shown at the bottom of the Settings page
 ./deck-vault delete password-3
 ```
 
@@ -455,8 +464,9 @@ accepted a login. `retrieved-for-show` and `retrieved-for-copy` record retrieval
 for the GUI's Show and Copy actions, not a successful paste or login.
 `failed` may include partial input. `requested` (shown as
 **Completion unknown**) means the process or session was interrupted before the
-final outcome could be saved. Requests rejected while locked do not retrieve a
-password and are not logged.
+final outcome could be saved. `blocked` means a repeat of something just typed was
+refused by the repeat block; nothing was retrieved. Requests rejected while locked
+do not retrieve a password and are not logged.
 
 ## OpenDeck
 

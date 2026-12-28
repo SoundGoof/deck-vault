@@ -23,6 +23,15 @@ BLANK_BUTTON_IMAGE = "data:image/svg+xml;base64," + base64.b64encode(
     b'<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144"></svg>').decode("ascii")
 
 
+def key_context(index):
+    """OpenDeck's name for a key: controller, slot number, place within a multi-action.
+
+    OpenDeck looks a key up by slot number. A key named otherwise still runs its
+    command, but cannot be redrawn after a press and stays black.
+    """
+    return f"Keypad.{index}.0"
+
+
 def run_command_template(profiles):
     """A Run Command key to copy OpenDeck's own action description from, if any exists."""
     for profile in profiles:
@@ -58,7 +67,7 @@ def hotp_button(profile, executable, index=5, name="duo", template=None):
         raise VaultError("No Run Command action available as a template.")
     result = copy.deepcopy(profile)
     key = copy.deepcopy(template)
-    key.update(context=f"Keypad.{index % 5}.1", current_state=0, children=None)
+    key.update(context=key_context(index), current_state=0, children=None)
     command = shlex.join([str(Path(executable).resolve()), "hotp-type", name])
     key["settings"] = {"down": command, "up": "", "rotate": "", "file": "", "show": False}
     for state in key["states"]:
@@ -98,7 +107,7 @@ def bottom_row(profile, executable, template=None):
 
     def install(index, title, arguments, colour):
         key = copy.deepcopy(template)
-        key.update(context=f"Keypad.{index % 5}.{index // 5}", current_state=0, children=None)
+        key.update(context=key_context(index), current_state=0, children=None)
         key["settings"] = {"down": shlex.join([executable, *arguments]), "up": "", "rotate": "", "file": "", "show": False}
         for state in key["states"]:
             state.update(text=title, text_override=title, image=BLANK_BUTTON_IMAGE, image_override=BLANK_BUTTON_IMAGE,
@@ -114,13 +123,33 @@ def bottom_row(profile, executable, template=None):
     return result
 
 
+def renamed(profile, executable):
+    """Give this launcher's keys their slot's name; the profile itself when all are right.
+
+    Version 0.1.0 named keys by column and row, which is only right on the top row.
+    OpenDeck stores a key's picture under its name, so the picture is set again.
+    """
+    executable = str(Path(executable).resolve())
+    result = profile
+    for index, command in enumerate(commands(profile)):
+        if not command or command[0] != executable or profile["keys"][index].get("context") == key_context(index):
+            continue
+        if result is profile:
+            result = copy.deepcopy(profile)
+        key = result["keys"][index]
+        key["context"] = key_context(index)
+        for state in key.get("states", []):
+            state.update(image=BLANK_BUTTON_IMAGE, image_override=BLANK_BUTTON_IMAGE)
+    return result
+
+
 def desktop_layout(profile, executable, template=None, hotp=None):
     """Everything the installer puts on one deck; None when it is all there already.
 
     Pass 1–5 and the two vault controls always; with hotp, also a button typing the
     token of that name. Nothing is changed unless all of it fits.
     """
-    updated = profile
+    updated = renamed(profile, executable)
     if not vault_buttons_installed(updated, executable):
         updated = bottom_row(updated, executable, template)
     if hotp and [str(Path(executable).resolve()), "hotp-type", hotp] not in commands(updated):

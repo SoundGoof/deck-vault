@@ -72,6 +72,7 @@ def test_slot_typing_uses_assignment_enter_and_history(vault):
         def type_text(self, text, enter):
             calls.append((text, enter))
     agent = Agent(vault, Keyboard())
+    vault.set_repeat_block(0)  # This test types the same password twice in a row.
     agent.dispatch({"command": "assign", "slot": 1, "name": "password-6"})
     agent.dispatch({"command": "type-slot", "slot": 1})
     agent.dispatch({"command": "type-slot", "slot": 1, "enter": False})

@@ -69,6 +69,13 @@ def valid_timeout(seconds):
     return type(seconds) is int and (seconds == 0 or 30 <= seconds <= 86400)
 
 
+REPEAT_BLOCK_DEFAULT = 2
+
+
+def valid_repeat_block(seconds):
+    return type(seconds) in (int, float) and 0 <= seconds <= 60
+
+
 class Vault:
     def __init__(self, directory, clock=now):
         self.path = private_dir(directory) / "vault.json"
@@ -366,6 +373,7 @@ class Vault:
         return {"initialized": self.path.exists(), "locked": self.key is None,
                 "serial_port": self.data.get("serial_port") if self.data else None,
                 "timeout": self.data["timeout"] if self.data else None,
+                "repeat_block": self.repeat_block() if self.data else None,
                 "yubikey_mode": keys[0]["mode"] if keys else None, "yubikeys": keys}
 
     def entries(self):
@@ -519,6 +527,27 @@ class Vault:
             raise
         self.touch()
 
+    def repeat_block(self):
+        """Seconds after typing during which the same password or token is not typed again."""
+        seconds = self.data.get("repeat_block", REPEAT_BLOCK_DEFAULT) if self.data else REPEAT_BLOCK_DEFAULT
+        return seconds if valid_repeat_block(seconds) else REPEAT_BLOCK_DEFAULT
+
+    def set_repeat_block(self, seconds):
+        self.require_unlocked()
+        if not valid_repeat_block(seconds):
+            raise VaultError("The repeat block must be between 0 (off) and 60 seconds.")
+        old = self.data.get("repeat_block")
+        self.data["repeat_block"] = seconds
+        try:
+            self.save()
+        except Exception:
+            if old is None:
+                del self.data["repeat_block"]
+            else:
+                self.data["repeat_block"] = old
+            raise
+        self.touch()
+
     def hotp_tokens(self):
         self.require_unlocked()
         return [{"name": name, "serial": token["serial"], "counter": token["counter"],
@@ -620,6 +649,20 @@ class Vault:
             history.pop()
             raise VaultError("Could not record password access. Nothing was typed.") from None
         return event["id"]
+
+    def record_blocked(self, name, hotp=False):
+        """Note in the usage log that a repeated request was refused; nothing was retrieved."""
+        self.require_unlocked()
+        event = {"id": uuid.uuid4().hex, "name": name,
+                 "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"), "result": "blocked"}
+        if hotp:
+            event["kind"] = "hotp"
+        history = self.data.setdefault("history", [])
+        history.append(event)
+        try:
+            self.save()
+        except Exception:
+            history.pop()  # The request is refused either way.
 
     def finish_use(self, identifier, outcome):
         # A desktop lock may have cleared the key mid-request. The persisted

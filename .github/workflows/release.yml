@@ -55,6 +55,7 @@ jobs:
           XDG_DATA_HOME="$(mktemp -d)"
           export XDG_RUNTIME_DIR XDG_DATA_HOME
           /usr/bin/deck-vault --help
+          test "$(/usr/bin/deck-vault --version)" = "deck-vault $(rpm -q --qf '%{VERSION}' deck-vault)"
           python3 - <<'PY'
           import json
           import subprocess
@@ -129,6 +130,7 @@ jobs:
           XDG_DATA_HOME="$(mktemp -d)"
           export XDG_RUNTIME_DIR XDG_DATA_HOME
           /usr/bin/deck-vault --help
+          test "$(/usr/bin/deck-vault --version)" = "deck-vault $(dpkg-query -W -f='${Version}' deck-vault | cut -d- -f1)"
           python3 - <<'PY'
           import json
           import subprocess

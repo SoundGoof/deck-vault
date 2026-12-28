@@ -59,6 +59,7 @@ def test_serial_failure_never_falls_back_for_direct_or_slot_typing(vault, monkey
             raise VaultError("USB disconnected")
     monkeypatch.setattr(agent, "serial_input", lambda: FailedSerial())
     vault.put("legacy", None, typing_backend="serial")
+    vault.set_repeat_block(0)  # This test types the same password several times in a row.
     agent.dispatch({"command": "assign", "slot": 1, "name": "legacy"})
     for request in ({"command": "type", "name": "legacy"}, {"command": "type-slot", "slot": 1}):
         with pytest.raises(VaultError, match="disconnected"):
